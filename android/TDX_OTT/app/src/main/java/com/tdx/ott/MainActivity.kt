@@ -54,13 +54,36 @@ private suspend fun getJson(url: String): String = withContext(Dispatchers.IO) {
     } finally { c.disconnect() }
 }
 
-private suspend fun loadAnime(): List<MediaTitle> {
-    val data = JSONObject(getJson("https://api.jikan.moe/v4/top/anime?limit=24")).getJSONArray("data")
-    return (0 until data.length()).mapNotNull { i ->
-        val o = data.optJSONObject(i) ?: return@mapNotNull null
-        MediaTitle(o.optString("title"), "Anime • " + o.optString("type"),
-            o.optJSONObject("images")?.optJSONObject("jpg")?.optString("large_image_url").orEmpty(), "Anime", o.optString("synopsis"))
-    }
+private suspend fun loadAnime(): List<MediaTitle> = withContext(Dispatchers.IO) {
+    // AniList GraphQL replaces the retired Jikan public API.
+    val c = (URL("https://graphql.anilist.co").openConnection() as HttpURLConnection)
+    c.requestMethod = "POST"
+    c.connectTimeout = 20000
+    c.readTimeout = 20000
+    c.doOutput = true
+    c.setRequestProperty("Content-Type", "application/json")
+    c.setRequestProperty("Accept", "application/json")
+    c.setRequestProperty("User-Agent", "TDXOTT/2.1")
+    val query = "query { Page(page: 1, perPage: 24) { media(type: ANIME, sort: TRENDING_DESC, isAdult: false) { title { romaji english } coverImage { extraLarge large } format seasonYear description } } }"
+    try {
+        val payload = JSONObject().put("query", query).toString()
+        c.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        val code = c.responseCode
+        val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+        if (code !in 200..299) error("AniList HTTP $code")
+        val media = JSONObject(body).getJSONObject("data").getJSONObject("Page").getJSONArray("media")
+        (0 until media.length()).mapNotNull { i ->
+            val o = media.optJSONObject(i) ?: return@mapNotNull null
+            val title = o.optJSONObject("title")
+            val name = title?.optString("english")?.takeIf { !it.isNullOrBlank() && it != "null" }
+                ?: title?.optString("romaji").orEmpty()
+            val cover = o.optJSONObject("coverImage")
+            val image = cover?.optString("extraLarge")?.takeIf { !it.isNullOrBlank() && it != "null" }
+                ?: cover?.optString("large").orEmpty()
+            MediaTitle(name, "Anime • " + o.optString("format") + " • " + o.optString("seasonYear"), image, "Anime",
+                o.optString("description").replace(Regex("<[^>]*>"), ""))
+        }.filter { it.name.isNotBlank() }
+    } finally { c.disconnect() }
 }
 private suspend fun loadSeries(): List<MediaTitle> {
     val data = JSONArray(getJson("https://api.tvmaze.com/shows?page=0"))
