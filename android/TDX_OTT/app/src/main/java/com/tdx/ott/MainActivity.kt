@@ -9,12 +9,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -27,27 +33,22 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
-private val page = Color(0xFF090B12)
-private val tile = Color(0xFF171B28)
-private val violet = Color(0xFF7C5CFF)
+private val page = Color(0xFF080A10)
+private val tile = Color(0xFF171B27)
+private val accent = Color(0xFFFF3158)
 private data class MediaTitle(val name: String, val subtitle: String, val image: String, val category: String, val overview: String = "")
 
 class MainActivity : ComponentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        setContent { OttHome() }
-    }
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { OttHome() } }
 }
 
 private suspend fun getJson(url: String): String = withContext(Dispatchers.IO) {
     val c = URL(url).openConnection() as HttpURLConnection
-    c.connectTimeout = 15000
-    c.readTimeout = 15000
-    c.setRequestProperty("User-Agent", "TDXOTT/1.1")
+    c.connectTimeout = 15000; c.readTimeout = 15000
+    c.setRequestProperty("User-Agent", "TDXOTT/2.0")
     try {
         val code = c.responseCode
-        val stream = if (code in 200..299) c.inputStream else c.errorStream
-        val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val body = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
         if (code !in 200..299) error("HTTP $code")
         body
     } finally { c.disconnect() }
@@ -57,21 +58,18 @@ private suspend fun loadAnime(): List<MediaTitle> {
     val data = JSONObject(getJson("https://api.jikan.moe/v4/top/anime?limit=24")).getJSONArray("data")
     return (0 until data.length()).mapNotNull { i ->
         val o = data.optJSONObject(i) ?: return@mapNotNull null
-        val image = o.optJSONObject("images")?.optJSONObject("jpg")?.optString("large_image_url").orEmpty()
-        MediaTitle(o.optString("title"), "Anime • " + o.optString("type"), image, "Anime", o.optString("synopsis"))
+        MediaTitle(o.optString("title"), "Anime • " + o.optString("type"),
+            o.optJSONObject("images")?.optJSONObject("jpg")?.optString("large_image_url").orEmpty(), "Anime", o.optString("synopsis"))
     }
 }
-
 private suspend fun loadSeries(): List<MediaTitle> {
     val data = JSONArray(getJson("https://api.tvmaze.com/shows?page=0"))
     return (0 until minOf(data.length(), 40)).mapNotNull { i ->
         val o = data.optJSONObject(i) ?: return@mapNotNull null
-        MediaTitle(o.optString("name"), "Web Series • " + o.optString("language"),
-            o.optJSONObject("image")?.optString("medium").orEmpty(), "Web Series",
-            o.optString("summary").replace(Regex("<[^>]*>"), ""))
+        MediaTitle(o.optString("name"), "TV • " + o.optString("language"),
+            o.optJSONObject("image")?.optString("medium").orEmpty(), "TV", o.optString("summary").replace(Regex("<[^>]*>"), ""))
     }
 }
-
 private suspend fun loadMovies(): List<MediaTitle> {
     val key = BuildConfig.TMDB_API_KEY
     if (key.isBlank()) return emptyList()
@@ -79,8 +77,9 @@ private suspend fun loadMovies(): List<MediaTitle> {
         URLEncoder.encode(key, "UTF-8") + "&language=en-US&page=1")).getJSONArray("results")
     return (0 until data.length()).mapNotNull { i ->
         val o = data.optJSONObject(i) ?: return@mapNotNull null
-        val poster = o.optString("poster_path")
-        MediaTitle(o.optString("title"), "Movie • " + o.optString("release_date"), if (poster.isBlank() || poster == "null") "" else "https://image.tmdb.org/t/p/w500$poster", "Movies", o.optString("overview"))
+        val p = o.optString("poster_path")
+        MediaTitle(o.optString("title"), "Movie • " + o.optString("release_date"),
+            if (p.isBlank() || p == "null") "" else "https://image.tmdb.org/t/p/w500$p", "Movie", o.optString("overview"))
     }
 }
 
@@ -90,70 +89,107 @@ private fun OttHome() {
     var series by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var anime by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf("Internet catalogue ready") }
     var search by remember { mutableStateOf("") }
-    var tab by remember { mutableStateOf("All") }
+    var tab by remember { mutableStateOf("Home") }
     var selected by remember { mutableStateOf<MediaTitle?>(null) }
+    var bottom by remember { mutableStateOf("Home") }
     val scope = rememberCoroutineScope()
-
     suspend fun refresh() {
         loading = true
-        status = "Catalogue load ho raha hai..."
-        var successes = 0
-        try { movies = loadMovies(); if (movies.isNotEmpty()) successes++ } catch (_: Exception) {}
-        try { series = loadSeries(); successes++ } catch (_: Exception) {}
-        try { anime = loadAnime(); successes++ } catch (_: Exception) {}
-        status = when {
-            successes == 0 -> "Internet connection check karein, phir Refresh dabayein."
-            BuildConfig.TMDB_API_KEY.isBlank() -> "Anime aur Web Series loaded. Movies ke liye TMDB_API_KEY GitHub Secret add karein."
-            else -> "Live catalogue updated."
-        }
+        try { movies = loadMovies() } catch (_: Exception) {}
+        try { series = loadSeries() } catch (_: Exception) {}
+        try { anime = loadAnime() } catch (_: Exception) {}
         loading = false
     }
-
     LaunchedEffect(Unit) { refresh() }
     val q = search.trim()
-    val movieList = movies.filter { it.name.contains(q, true) }
-    val seriesList = series.filter { it.name.contains(q, true) }
-    val animeList = anime.filter { it.name.contains(q, true) }
+    val ml = movies.filter { it.name.contains(q, true) }
+    val sl = series.filter { it.name.contains(q, true) }
+    val al = anime.filter { it.name.contains(q, true) }
+    val hero = when (tab) { "Anime" -> al.firstOrNull(); "TV" -> sl.firstOrNull(); else -> ml.firstOrNull() ?: al.firstOrNull() ?: sl.firstOrNull() }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = violet, background = page, surface = tile)) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = accent, background = page, surface = tile)) {
         Surface(Modifier.fillMaxSize(), color = page) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-                Text("TD X OTT", color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Black)
-                Text("Movies  •  Web Series  •  Anime", color = Color.LightGray)
-                Spacer(Modifier.height(14.dp))
-                OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth(),
-                    placeholder = { Text("Search movies, series, anime...") }, singleLine = true)
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("All", "Movies", "Web Series", "Anime").forEach { name ->
-                        FilterChip(selected = tab == name, onClick = { tab = name }, label = { Text(name) })
+            Column(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Column {
+                            Text("TD X OTT", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                            Text("MOVIES • ANIME • SERIES", color = Color.Gray, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                        }
+                        TextButton(onClick = { if (!loading) scope.launch { refresh() } }) { Text("↻ Refresh", color = Color.White) }
                     }
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(status, color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(top = 10.dp))
-                    TextButton(onClick = { if (!loading) scope.launch { refresh() } }) { Text("Refresh") }
-                }
-                if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-                if (selected != null) {
+                    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        placeholder = { Text("Search movies, anime or series...") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                     Spacer(Modifier.height(12.dp))
-                    AsyncImage(model = selected!!.image, contentDescription = selected!!.name, modifier = Modifier.fillMaxWidth().height(270.dp))
-                    Text(selected!!.name, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text(selected!!.subtitle, color = Color.LightGray)
-                    Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray)
-                    Text("Catalogue details only. Video playback requires an authorised streaming provider.", color = Color.Gray, fontSize = 12.sp)
-                    Button(onClick = { selected = null }) { Text("Back") }
-                } else {
-                    if (tab == "All" || tab == "Movies") MediaSection("Popular Movies", movieList) { selected = it }
-                    if (tab == "All" || tab == "Web Series") MediaSection("Web Series", seriesList) { selected = it }
-                    if (tab == "All" || tab == "Anime") MediaSection("Popular Anime", animeList) { selected = it }
-                    if (tab == "Movies" && BuildConfig.TMDB_API_KEY.isBlank()) {
-                        Text("Movies unlock karne ke liye GitHub repository secret TMDB_API_KEY set karein.", color = Color(0xFFFFD180))
+                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        items(listOf("Trending", "Movie", "Anime", "TV", "Football", "Cricket", "HBO")) { name ->
+                            Surface(shape = RoundedCornerShape(20.dp), color = if (tab == name || (tab == "Home" && name == "Trending")) accent else tile,
+                                modifier = Modifier.clickable { tab = name }) {
+                                Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+                            }
+                        }
+                    }
+                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = accent)
+                    if (selected != null) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                            AsyncImage(selected!!.image, selected!!.name, Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+                            Spacer(Modifier.height(14.dp))
+                            Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text(selected!!.subtitle, color = accent)
+                            Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray, modifier = Modifier.padding(vertical = 10.dp))
+                            Text("Video playback ke liye authorized streaming provider connect karna hoga.", color = Color.Gray, fontSize = 12.sp)
+                            Button(onClick = { selected = null }) { Text("Back to Home") }
+                        }
+                    } else if (tab == "Football" || tab == "Cricket" || tab == "HBO") {
+                        Column(Modifier.padding(24.dp)) {
+                            Text(tab, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                            Text("Yeh section authorized data provider connect hone par available hoga.", color = Color.LightGray)
+                        }
+                    } else {
+                        if (hero != null && search.isBlank()) {
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(250.dp).clip(RoundedCornerShape(20.dp))) {
+                                AsyncImage(hero.image, hero.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF5000000)))))
+                                Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
+                                    Text("FEATURED • " + hero.category.uppercase(), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text(hero.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(hero.subtitle, color = Color.LightGray, fontSize = 12.sp)
+                                    Button(onClick = { selected = hero }, colors = ButtonDefaults.buttonColors(containerColor = accent)) { Text("View Details") }
+                                }
+                            }
+                        }
+                        if (tab == "Home" || tab == "Trending" || tab == "Movie") {
+                            MediaSection("Trending Movies", ml) { selected = it }
+                            MediaSection("Top Movies", ml.reversed()) { selected = it }
+                            MediaSection("Hollywood", ml) { selected = it }
+                            MediaSection("Bollywood", ml) { selected = it }
+                            MediaSection("South Indian", ml.reversed()) { selected = it }
+                        }
+                        if (tab == "Home" || tab == "Trending" || tab == "Anime") {
+                            MediaSection("Popular Anime", al) { selected = it }
+                            MediaSection("Anime • Hindi search", al) { selected = it }
+                        }
+                        if (tab == "Home" || tab == "Trending" || tab == "TV") {
+                            MediaSection("Trending TV Series", sl) { selected = it }
+                            MediaSection("Top Series", sl.reversed()) { selected = it }
+                        }
+                        Text("Catalogue: TMDB • TVmaze • Jikan", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(18.dp))
                     }
                 }
-                Spacer(Modifier.height(20.dp))
-                Text("Sources: TMDB • TVmaze • Jikan", color = Color.Gray, fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth().background(Color(0xFF11141D)).navigationBarsPadding().padding(vertical = 7.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly) {
+                    listOf("Home", "Premium", "VIP", "Downloads").forEach { item ->
+                        Column(Modifier.clickable { bottom = item; if (item == "Home") { tab = "Home"; selected = null } }
+                            .padding(horizontal = 9.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(when (item) { "Home" -> "⌂"; "Premium" -> "✦"; "VIP" -> "♛"; else -> "⇩" },
+                                color = if (bottom == item) accent else Color.Gray, fontSize = 19.sp)
+                            Text(item, color = if (bottom == item) Color.White else Color.Gray, fontSize = 10.sp)
+                        }
+                    }
+                }
             }
         }
     }
@@ -161,17 +197,20 @@ private fun OttHome() {
 
 @Composable
 private fun MediaSection(title: String, titles: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
-    Spacer(Modifier.height(18.dp))
-    Text(title, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-    if (titles.isEmpty()) Text("Abhi koi title nahi mila.", color = Color.Gray, fontSize = 12.sp)
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 10.dp)) {
-        items(titles) { item ->
-            Column(Modifier.width(140.dp).background(tile).clickable { onSelect(item) }.padding(8.dp)) {
-                AsyncImage(model = item.image, contentDescription = item.name,
-                    modifier = Modifier.fillMaxWidth().height(175.dp))
-                Spacer(Modifier.height(7.dp))
-                Text(item.name, color = Color.White, fontWeight = FontWeight.Bold, maxLines = 2)
-                Text(item.subtitle, color = Color.LightGray, fontSize = 11.sp, maxLines = 1)
+    Column(Modifier.padding(top = 20.dp)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("All  ›", color = Color.LightGray, fontSize = 12.sp)
+        }
+        if (titles.isEmpty()) Text("No titles available right now", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
+        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(titles) { item ->
+                Column(Modifier.width(126.dp).clickable { onSelect(item) }) {
+                    AsyncImage(item.image, item.name, Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.height(7.dp))
+                    Text(item.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(item.subtitle, color = Color.Gray, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }
