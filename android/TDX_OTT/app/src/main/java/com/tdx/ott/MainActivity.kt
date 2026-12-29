@@ -243,48 +243,87 @@ private fun OttHome() {
                     }
                     if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = accent)
                     if (selected != null) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            AsyncImage(selected!!.image, selected!!.name, Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
-                            Spacer(Modifier.height(14.dp))
-                            Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.height(12.dp))
-                            Button(
-                                onClick = {
-                                    if (selected!!.streamUrl.isNotBlank()) playerRequested = true
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                colors = ButtonDefaults.buttonColors(containerColor = accent)
-                            ) { Text(if (playerRequested && selected!!.streamUrl.isNotBlank()) "▶ Playing video" else "▶ Play Video", color = Color.White) }
-                            if (selected!!.streamUrl.isNotBlank() && playerRequested) {
-                                Spacer(Modifier.height(10.dp))
-                                ArchiveVideoPlayer(selected!!.streamUrl)
-                                Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                                Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)
-                            } else if (selected!!.streamUrl.isBlank()) {
-                                Text("Is title ke liye abhi verified, authorized full-video link available nahi hai. Play button dikh raha hai, lekin video tabhi chalega jab legal stream milega.", color = Color.Gray, fontSize = 12.sp)
-                            }
-                            MediaSection(
-                                "More Videos",
-                                legalClassics.filter { it.name != selected!!.name },
-                                onSelect = { selected = it }
-                            )
-                            Text(selected!!.subtitle, color = accent)
-                            Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray, modifier = Modifier.padding(vertical = 10.dp))
-                            Text("Audio / Subtitle Language", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                items(listOf("Hindi", "English", "Tamil", "Telugu", "Japanese", "Malayalam", "Kannada", "Bengali")) { lang ->
-                                    Surface(shape = RoundedCornerShape(18.dp),
-                                        color = if (selectedLanguage == lang) accent else tile,
-                                        modifier = Modifier.clickable { selectedLanguage = lang }) {
-                                        Text(lang, color = Color.White, fontSize = 12.sp,
-                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
-                                    }
+                        val item = selected!!
+                        var saved by remember(item.name) { mutableStateOf(false) }
+                        Column(Modifier.fillMaxWidth()) {
+                            Box(Modifier.fillMaxWidth().height(300.dp)) {
+                                AsyncImage(item.image, item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x33000000), page))))
+                                TextButton(onClick = { selected = null }, modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
+                                    Text("‹  BACK", color = Color.White, fontWeight = FontWeight.Bold)
+                                }
+                                Surface(Modifier.align(Alignment.BottomStart).padding(16.dp), color = accent, shape = RoundedCornerShape(6.dp)) {
+                                    Text(item.category.uppercase(), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.ExtraBold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
                                 }
                             }
-                            Text("Selected preference: $selectedLanguage. Actual audio/subtitle options depend on the authorized video source.",
-                                color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
-                            Button(onClick = { selected = null }) { Text("Back to Home") }
+                            Column(Modifier.padding(horizontal = 16.dp)) {
+                                Text(item.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                                Text(item.subtitle, color = Color(0xFFFF7890), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
+                                Text("TD X OTT  •  HD CATALOGUE", color = Color.Gray, fontSize = 10.sp,
+                                    modifier = Modifier.padding(top = 8.dp))
+                                Row(Modifier.fillMaxWidth().padding(top = 15.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Button(onClick = { if (item.streamUrl.isNotBlank()) playerRequested = true },
+                                        modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = accent)) {
+                                        Text(if (playerRequested && item.streamUrl.isNotBlank()) "▶ PLAYING" else "▶ PLAY")
+                                    }
+                                    OutlinedButton(onClick = { saved = !saved }, modifier = Modifier.weight(1f)) {
+                                        Text(if (saved) "✓ MY LIST" else "+ MY LIST")
+                                    }
+                                }
+                                if (item.streamUrl.isNotBlank() && playerRequested) {
+                                    Spacer(Modifier.height(14.dp))
+                                    ArchiveVideoPlayer(item.streamUrl)
+                                    Text("Source: Internet Archive • uploader-declared public-domain licence",
+                                        color = Color.LightGray, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                                    Text(item.license, color = Color.Gray, fontSize = 9.sp)
+                                } else if (item.streamUrl.isBlank()) {
+                                    Text("Is title ke liye authorized full-video stream abhi available nahi hai. Play sirf verified/legal stream milne par chalega.",
+                                        color = Color(0xFFFFC078), fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp))
+                                }
+                                Text("INFO", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(top = 22.dp, bottom = 8.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    listOf("Type: ${item.category}", "Language: ${selectedLanguage}").forEach { tag ->
+                                        Surface(color = tile, shape = RoundedCornerShape(8.dp)) {
+                                            Text(tag, color = Color.LightGray, fontSize = 11.sp,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
+                                        }
+                                    }
+                                }
+                                Text("STORY", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 18.dp, bottom = 6.dp))
+                                Text(item.overview.ifBlank { "Is title ki description abhi available nahi hai." },
+                                    color = Color(0xFFBEC5D2), fontSize = 13.sp, lineHeight = 19.sp)
+                                Text("AUDIO / SUBTITLE LANGUAGE", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(listOf("Hindi", "English", "Tamil", "Telugu", "Japanese", "Malayalam", "Kannada", "Bengali")) { lang ->
+                                        Surface(shape = RoundedCornerShape(18.dp),
+                                            color = if (selectedLanguage == lang) accent else tile,
+                                            modifier = Modifier.clickable { selectedLanguage = lang }) {
+                                            Text(lang, color = Color.White, fontSize = 12.sp,
+                                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+                                        }
+                                    }
+                                }
+                                Text("Language selection preference hai. Actual audio/subtitles source par depend karte hain.",
+                                    color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(top = 7.dp))
+                                Text("RESOURCES", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+                                Surface(color = tile, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                    Text(if (item.streamUrl.isNotBlank()) "Available source: Internet Archive" else "No authorized video resource available",
+                                        color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(13.dp))
+                                }
+                                MediaSection("FOR YOU", (if (item.category == "Anime") al else if (item.category == "TV") sl else ml).filter { it.name != item.name }.take(12)) {
+                                    selected = it
+                                    playerRequested = false
+                                }
+                                Text("COMMENTS", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
+                                Text("Comments abhi available nahi hain.", color = Color.Gray, fontSize = 12.sp,
+                                    modifier = Modifier.padding(bottom = 28.dp))
+                            }
                         }
                     } else if (tab == "Football" || tab == "Cricket" || tab == "HBO") {
                         Column(Modifier.padding(24.dp)) {
