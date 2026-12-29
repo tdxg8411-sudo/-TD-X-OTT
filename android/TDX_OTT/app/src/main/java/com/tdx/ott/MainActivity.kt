@@ -436,6 +436,7 @@ private fun OttHome() {
 
 @Composable
 private fun MediaSection(title: String, titles: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
+    val context = LocalContext.current
     Column(Modifier.padding(top = 22.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
@@ -464,6 +465,21 @@ private fun MediaSection(title: String, titles: List<MediaTitle>, onSelect: (Med
                         Spacer(Modifier.height(8.dp))
                         Text(item.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(item.subtitle, color = Color(0xFF9CA8BD), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Spacer(Modifier.height(5.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val ok = enqueueLegalDownload(context, item.name, item.streamUrl)
+                                Toast.makeText(context,
+                                    if (ok) "Download started. Check Downloads notification/folder."
+                                    else "Is title ka authorized downloadable video source available nahi hai.",
+                                    Toast.LENGTH_LONG).show()
+                            },
+                            enabled = item.streamUrl.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth().height(34.dp),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                        ) {
+                            Text("⇩ DOWNLOAD", fontSize = 9.sp)
+                        }
                     }
                 }
             }
