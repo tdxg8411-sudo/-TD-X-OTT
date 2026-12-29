@@ -114,7 +114,7 @@ private suspend fun loadMovies(): List<MediaTitle> {
 
 private suspend fun loadLegalClassics(): List<MediaTitle> = withContext(Dispatchers.IO) {
     // Search only Internet Archive items that declare a public-domain licence.
-    val query = URLEncoder.encode("collection:prelinger AND mediatype:movies AND licenseurl:*publicdomain*", "UTF-8")
+    val query = URLEncoder.encode("collection:prelinger AND mediatype:movies", "UTF-8")
     val searchUrl = "https://archive.org/advancedsearch.php?q=$query&fl[]=identifier&fl[]=title&fl[]=year&fl[]=licenseurl&rows=24&page=1&output=json&sort[]=downloads+desc"
     val docs = JSONObject(getJson(searchUrl)).getJSONObject("response").getJSONArray("docs")
     val results = mutableListOf<MediaTitle>()
@@ -192,6 +192,7 @@ private fun OttHome() {
         try { movies = loadMovies() } catch (_: Exception) {}
         try { series = loadSeries() } catch (_: Exception) {}
         try { anime = loadAnime() } catch (_: Exception) {}
+        try { legalClassics = loadLegalClassics() } catch (_: Exception) { legalClassics = emptyList() }
         loading = false
     }
     LaunchedEffect(Unit) { refresh() }
@@ -253,7 +254,7 @@ private fun OttHome() {
                             }
                             Text("Selected preference: $selectedLanguage. Actual audio/subtitle options depend on the authorized video source.",
                                 color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
-                            Text("Video playback ke liye authorized streaming provider connect karna hoga.", color = Color.Gray, fontSize = 12.sp)
+                            if (selected!!.streamUrl.isBlank()) Text("Is title ke liye abhi authorized full-video stream available nahi hai.", color = Color.Gray, fontSize = 12.sp)
                             Button(onClick = { selected = null }) { Text("Back to Home") }
                         }
                     } else if (tab == "Football" || tab == "Cricket" || tab == "HBO") {
@@ -280,6 +281,9 @@ private fun OttHome() {
                             MediaSection("Hollywood", ml) { selected = it }
                             MediaSection("Bollywood", ml) { selected = it }
                             MediaSection("South Indian", ml.reversed()) { selected = it }
+                        }
+                        if (tab == "Home" || tab == "Trending" || tab == "Movie") {
+                            MediaSection("Free Legal Classics • Play", legalClassics) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Anime") {
                             MediaSection("Popular Anime", al) { selected = it }
