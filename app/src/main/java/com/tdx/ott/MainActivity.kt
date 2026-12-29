@@ -217,7 +217,18 @@ class MainActivity : Activity() {
         val grid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(8, 8, 8, 16) }
         scroll.addView(grid)
         currentRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        loadItems(kind, null) { items -> showGrid(grid, items) }
+        grid.addView(label("Loading ${kind.uppercase()}... Please wait.", 15f, muted))
+        loadItems(kind, null) { items ->
+            showGrid(grid, items)
+            if (items.isEmpty()) {
+                grid.addView(action("↻ Retry loading") {
+                    grid.removeAllViews()
+                    grid.addView(label("Loading ${kind.uppercase()}... Please wait.", 15f, muted))
+                    loadItems(kind, null) { retryItems -> showGrid(grid, retryItems) }
+                }.apply { setPadding(12, 14, 12, 14) })
+                grid.addView(label("If this continues, check mobile data/Wi-Fi and try again in a minute. The free Anime catalog uses Jikan.", 13f, muted))
+            }
+        }
     }
 
     private fun showGrid(container: LinearLayout, items: List<TitleItem>) {
@@ -274,8 +285,8 @@ class MainActivity : Activity() {
     }
 
     private fun fetchJikan(query: String?): List<TitleItem> {
-        val endpoint = if (query.isNullOrBlank()) "https://api.jikan.moe/v4/top/anime?limit=18" else
-            "https://api.jikan.moe/v4/anime?q=" + enc(query) + "&limit=20"
+        val endpoint = if (query.isNullOrBlank()) "https://api.jikan.moe/v4/top/anime?limit=18&sfw=true" else
+            "https://api.jikan.moe/v4/anime?q=" + enc(query) + "&limit=20&sfw=true"
         val json = getJson(endpoint).getJSONArray("data")
         val items = mutableListOf<TitleItem>()
         for (i in 0 until json.length()) {
