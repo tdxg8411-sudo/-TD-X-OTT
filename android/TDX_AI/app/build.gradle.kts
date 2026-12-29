@@ -3,7 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+val aiApiUrl = System.getenv("AI_API_URL") ?: ""
+
 android {
+    buildFeatures { buildConfig = true }
     namespace = "com.tdx.ai"
     compileSdk = 35
     defaultConfig {
@@ -12,6 +15,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "AI_API_URL", "\\\"$aiApiUrl\\\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
