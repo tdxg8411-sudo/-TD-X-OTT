@@ -223,6 +223,7 @@ private fun OttHome() {
     var selectedLanguage by remember { mutableStateOf("Hindi") }
     var bottom by remember { mutableStateOf("Home") }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var playerRequested by remember(selected?.name) { mutableStateOf(false) }
     BackHandler(enabled = selected != null) { selected = null }
     suspend fun refresh() {
@@ -303,8 +304,8 @@ private fun OttHome() {
                                         Text(if (playerRequested) "▶ PLAYING" else "▶ PLAY")
                                     }
                                     OutlinedButton(onClick = {
-                                        val ok = enqueueLegalDownload(context = LocalContext.current, title = item.name, url = item.streamUrl)
-                                        Toast.makeText(LocalContext.current,
+                                        val ok = enqueueLegalDownload(context = context, title = item.name, url = item.streamUrl)
+                                        Toast.makeText(context,
                                             if (ok) "Download started. Check Downloads notification/folder." else "Is title ka authorized downloadable video source available nahi hai.",
                                             Toast.LENGTH_LONG).show()
                                     }, modifier = Modifier.weight(1f), enabled = item.streamUrl.isNotBlank()) {
