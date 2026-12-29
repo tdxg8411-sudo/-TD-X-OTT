@@ -47,6 +47,7 @@ private fun TdXAiApp() {
     val context = LocalContext.current
     var input by remember { mutableStateOf("") }
     var listeningError by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
     val messages = remember {
         mutableStateListOf(
             ChatMessage(1L, "नमस्ते! मैं TD X AI हूँ। मैं तुम्हारी मदद के लिए तैयार हूँ। नीचे से कोई सवाल चुनो या अपना संदेश लिखो।", false)
@@ -78,13 +79,14 @@ private fun TdXAiApp() {
         if (text.isEmpty()) return
         messages.add(ChatMessage(nextId++, text, true))
         input = ""
-        messages.add(
-            ChatMessage(
-                nextId++,
-                "तुम्हारा संदेश मिल गया। असली AI जवाब चालू करने के लिए TD X AI को सुरक्षित AI backend/API से जोड़ना बाकी है। API key को सीधे APK में रखना सुरक्षित नहीं है।",
-                false
-            )
-        )
+        isLoading = true
+        AiClient.send(text) { result ->
+            isLoading = false
+            val answer = result.getOrElse { error ->
+                "AI कनेक्शन अभी तैयार नहीं है: ${error.message ?: "अज्ञात त्रुटि"}"
+            }
+            messages.add(ChatMessage(nextId++, answer, false))
+        }
     }
 
     MaterialTheme(
@@ -123,7 +125,7 @@ private fun TdXAiApp() {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(7.dp).background(Color(0xFFFFC857), CircleShape))
                         Spacer(Modifier.width(6.dp))
-                        Text("AI service setup required", color = Color(0xFFB9C4D8), fontSize = 11.sp)
+                        Text(if (BuildConfig.AI_API_URL.isBlank()) "Backend setup required" else "AI backend configured", color = Color(0xFFB9C4D8), fontSize = 11.sp)
                     }
                 }
                 Text(
@@ -147,7 +149,7 @@ private fun TdXAiApp() {
                     Text("🔒", fontSize = 18.sp)
                     Spacer(Modifier.width(9.dp))
                     Text(
-                        "तुम्हारी AI API key सुरक्षित backend पर रखनी होगी। यह APK अभी chat interface है, connected AI model नहीं।",
+                        "तुम्हारी API key सुरक्षित server पर रहती है। चैट का जवाब TD X AI backend से आएगा।",
                         color = Color(0xFFD5E7F2), fontSize = 11.sp, lineHeight = 16.sp
                     )
                 }
@@ -210,6 +212,13 @@ private fun TdXAiApp() {
                 }
             }
 
+            if (isLoading) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 8.dp)) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Cyan, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text("TD X AI सोच रहा है…", color = Color(0xFFB9C4D8), fontSize = 11.sp)
+                }
+            }
             if (listeningError.isNotBlank()) {
                 Text(listeningError, color = Color(0xFFFFB4AB), fontSize = 11.sp, modifier = Modifier.padding(bottom = 5.dp))
             }
@@ -250,7 +259,7 @@ private fun TdXAiApp() {
                             cursorColor = Cyan
                         )
                     )
-                    IconButton(onClick = { sendMessage(input) }, enabled = input.isNotBlank()) {
+                    IconButton(onClick = { sendMessage(input) }, enabled = input.isNotBlank() && !isLoading) {
                         Box(
                             Modifier.size(42.dp).background(
                                 if (input.isNotBlank()) Brush.linearGradient(listOf(Cyan, Purple))
