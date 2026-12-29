@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application android:theme="@android:style/Theme.Material.NoActionBar" android:label="TD X OTT">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar" android:label="TD X OTT">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
