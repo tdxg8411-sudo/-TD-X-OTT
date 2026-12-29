@@ -230,7 +230,13 @@ private fun OttHome() {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             AsyncImage(selected!!.image, selected!!.name, Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                             Spacer(Modifier.height(14.dp))
-                            Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)\n                            if (selected!!.streamUrl.isNotBlank()) {\n                                Spacer(Modifier.height(12.dp))\n                                ArchiveVideoPlayer(selected!!.streamUrl)\n                                Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))\n                                Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)\n                            }
+                            Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            if (selected!!.streamUrl.isNotBlank()) {
+                                Spacer(Modifier.height(12.dp))
+                                ArchiveVideoPlayer(selected!!.streamUrl)
+                                Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                                Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)
+                            }
                             Text(selected!!.subtitle, color = accent)
                             Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray, modifier = Modifier.padding(vertical = 10.dp))
                             Text("Audio / Subtitle Language", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
