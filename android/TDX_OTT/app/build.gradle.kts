@@ -10,8 +10,8 @@ android {
         applicationId = "com.tdx.ott"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.1"
+        versionCode = 2
+        versionName = "1.2"
         buildConfigField("String", "TMDB_API_KEY", "\"${System.getenv("TMDB_API_KEY") ?: ""}\"")
     }
     buildFeatures { buildConfig = true }
