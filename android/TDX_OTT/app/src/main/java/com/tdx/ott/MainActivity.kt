@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -93,6 +94,7 @@ private fun OttHome() {
     var search by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("All") }
     var selected by remember { mutableStateOf<MediaTitle?>(null) }
+    val scope = rememberCoroutineScope()
 
     suspend fun refresh() {
         loading = true
@@ -131,8 +133,7 @@ private fun OttHome() {
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(status, color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(top = 10.dp))
-                    TextButton(onClick = { if (!loading) { kotlinx.coroutines.GlobalScope /* no-op */; } }) { }
-                    TextButton(onClick = { /* refreshed by app relaunch; initial load is automatic */ }) { Text(" ") }
+                    TextButton(onClick = { if (!loading) scope.launch { refresh() } }) { Text("Refresh") }
                 }
                 if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (selected != null) {
