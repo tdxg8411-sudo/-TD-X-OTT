@@ -26,6 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -209,17 +210,26 @@ private fun OttHome() {
         Surface(Modifier.fillMaxSize(), color = page) {
             Column(Modifier.fillMaxSize()) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-                    Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 18.dp, bottom = 12.dp),
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 14.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Column {
-                            Text("TD X OTT", color = Color.White, fontSize = 27.sp, fontWeight = FontWeight.Black)
-                            Text("MOVIES • ANIME • SERIES", color = Color.Gray, fontSize = 9.sp, letterSpacing = 1.5.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                            androidx.compose.foundation.Image(
+                                painter = painterResource(id = R.drawable.ic_launcher),
+                                contentDescription = "TD X OTT logo",
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                Text("TD X", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text("OTT  •  ENTERTAINMENT", color = Color(0xFF9CA8BD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                            }
                         }
-                        TextButton(onClick = { if (!loading) scope.launch { refresh() } }) { Text("↻ Refresh", color = Color.White) }
+                        TextButton(onClick = { if (!loading) scope.launch { refresh() } }) {
+                            Text("⟳", color = Color.White, fontSize = 21.sp)
+                        }
                     }
                     if (selected == null) {
                         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                            placeholder = { Text("Search movies, anime or series...") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                            placeholder = { Text("Search movies, series & anime") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                         Spacer(Modifier.height(12.dp))
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                             items(listOf("Trending", "Movie", "Anime", "TV", "Football", "Cricket", "HBO")) { name ->
@@ -283,11 +293,11 @@ private fun OttHome() {
                         }
                     } else {
                         if (hero != null && search.isBlank()) {
-                            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(250.dp).clip(RoundedCornerShape(20.dp))) {
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(278.dp).clip(RoundedCornerShape(22.dp))) {
                                 AsyncImage(hero.image, hero.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xF5000000)))))
                                 Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-                                    Text("FEATURED • " + hero.category.uppercase(), color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("✦  FEATURED • " + hero.category.uppercase(), color = Color(0xFFFF5574), fontSize = 10.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.2.sp)
                                     Text(hero.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(hero.subtitle, color = Color.LightGray, fontSize = 12.sp)
                                     Button(onClick = { selected = hero }, colors = ButtonDefaults.buttonColors(containerColor = accent)) { Text("View Details") }
@@ -335,14 +345,14 @@ private fun OttHome() {
 private fun MediaSection(title: String, titles: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
     Column(Modifier.padding(top = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             Text("All  ›", color = Color.LightGray, fontSize = 12.sp)
         }
         if (titles.isEmpty()) Text("No titles available right now", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(titles) { item ->
-                Column(Modifier.width(126.dp).clickable { onSelect(item) }) {
-                    AsyncImage(item.image, item.name, Modifier.fillMaxWidth().height(178.dp).clip(RoundedCornerShape(12.dp)), contentScale = ContentScale.Crop)
+                Column(Modifier.width(116.dp).clickable { onSelect(item) }) {
+                    AsyncImage(item.image, item.name, Modifier.fillMaxWidth().height(164.dp).clip(RoundedCornerShape(11.dp)), contentScale = ContentScale.Crop)
                     Spacer(Modifier.height(7.dp))
                     Text(item.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(item.subtitle, color = Color.Gray, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
