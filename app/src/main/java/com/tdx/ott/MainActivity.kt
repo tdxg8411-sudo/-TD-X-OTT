@@ -292,13 +292,31 @@ class MainActivity : Activity() {
 
     private fun loadItems(kind: String, query: String?, done: (List<TitleItem>) -> Unit) {
         worker.execute {
+            var failure: String? = null
             val result = try {
                 when (kind) {
                     "anime" -> fetchJikan(query)
                     else -> if (apiKey.isBlank()) emptyList() else fetchTmdb(kind, query)
                 }
-            } catch (_: Exception) { emptyList() }
-            runOnUiThread { catalog.addAll(result); done(result) }
+            } catch (e: Exception) {
+                failure = e.message?.take(180) ?: e.javaClass.simpleName
+                emptyList()
+            }
+            runOnUiThread {
+                catalog.addAll(result)
+                if (failure != null) {
+                    val hint = when {
+                        failure!!.contains("429") -> "Catalog server busy. 30 seconds baad Retry karein."
+                        failure!!.contains("401") || failure!!.contains("Invalid API key", true) ->
+                            "TMDB API key galat hai. Settings mein apni v3 key dobara save karein."
+                        failure!!.contains("Unable to resolve host", true) || failure!!.contains("timeout", true) ->
+                            "Internet connection check karein."
+                        else -> "Catalog load nahi hua: " + failure
+                    }
+                    Toast.makeText(this, hint, Toast.LENGTH_LONG).show()
+                }
+                done(result)
+            }
         }
     }
 
@@ -337,11 +355,22 @@ class MainActivity : Activity() {
 
     private fun getJson(endpoint: String): JSONObject {
         val connection = URL(endpoint).openConnection() as HttpURLConnection
-        connection.connectTimeout = 12000
-        connection.readTimeout = 12000
-        connection.setRequestProperty("User-Agent", "TDXOTT/1.0")
+        connection.connectTimeout = 20000
+        connection.readTimeout = 20000
+        connection.setRequestProperty("User-Agent", "TDXOTT/1.1 (Android)")
         return try {
-            JSONObject(connection.inputStream.bufferedReader().use { it.readText() })
+            val code = connection.responseCode
+            val stream = if (code in 200..299) connection.inputStream else connection.errorStream
+            val body = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                val detail = try {
+                    JSONObject(body).optJSONObject("status")?.optString("message")
+                        ?: JSONObject(body).optJSONObject("error")?.optString("message")
+                        ?: body.take(160)
+                } catch (_: Exception) { body.take(160) }
+                throw java.io.IOException("HTTP $code: " + detail)
+            }
+            JSONObject(body)
         } finally { connection.disconnect() }
     }
 
