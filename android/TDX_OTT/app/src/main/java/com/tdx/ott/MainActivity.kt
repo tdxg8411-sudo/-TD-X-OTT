@@ -2,6 +2,7 @@ package com.tdx.ott
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
@@ -187,6 +188,8 @@ private fun OttHome() {
     var selectedLanguage by remember { mutableStateOf("Hindi") }
     var bottom by remember { mutableStateOf("Home") }
     val scope = rememberCoroutineScope()
+    var playerRequested by remember(selected?.name) { mutableStateOf(false) }
+    BackHandler(enabled = selected != null) { selected = null }
     suspend fun refresh() {
         loading = true
         try { movies = loadMovies() } catch (_: Exception) {}
@@ -234,9 +237,20 @@ private fun OttHome() {
                             Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             if (selected!!.streamUrl.isNotBlank()) {
                                 Spacer(Modifier.height(12.dp))
-                                ArchiveVideoPlayer(selected!!.streamUrl)
-                                Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                                Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)
+                                Button(
+                                    onClick = { playerRequested = true },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = ButtonDefaults.buttonColors(containerColor = accent)
+                                ) { Text(if (playerRequested) "▶ Playing video" else "▶ Play Video", color = Color.White) }
+                                if (playerRequested) {
+                                    Spacer(Modifier.height(10.dp))
+                                    ArchiveVideoPlayer(selected!!.streamUrl)
+                                    Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                                    Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)
+                                }
+                            } else {
+                                Spacer(Modifier.height(10.dp))
+                                Text("▶ Is title ke liye abhi verified, authorized video link available nahi hai.", color = Color.Gray, fontSize = 12.sp)
                             }
                             Text(selected!!.subtitle, color = accent)
                             Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray, modifier = Modifier.padding(vertical = 10.dp))
@@ -254,7 +268,11 @@ private fun OttHome() {
                             }
                             Text("Selected preference: $selectedLanguage. Actual audio/subtitle options depend on the authorized video source.",
                                 color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
-                            if (selected!!.streamUrl.isBlank()) Text("Is title ke liye abhi authorized full-video stream available nahi hai.", color = Color.Gray, fontSize = 12.sp)
+                            MediaSection(
+                                "More Videos",
+                                legalClassics.filter { it.name != selected!!.name },
+                                onSelect = { selected = it }
+                            )
                             Button(onClick = { selected = null }) { Text("Back to Home") }
                         }
                     } else if (tab == "Football" || tab == "Cricket" || tab == "HBO") {
