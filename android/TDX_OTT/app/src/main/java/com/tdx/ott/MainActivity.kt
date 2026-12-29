@@ -1,6 +1,11 @@
 package com.tdx.ott
 
 import android.os.Bundle
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
+import android.os.Environment
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -8,6 +13,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.DisposableEffect
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.compose.foundation.background
@@ -159,8 +166,14 @@ private suspend fun loadLegalClassics(): List<MediaTitle> = withContext(Dispatch
 @Composable
 private fun ArchiveVideoPlayer(url: String) {
     val context = LocalContext.current
+    var playbackError by remember(url) { mutableStateOf<String?>(null) }
     val player = remember(url) {
         ExoPlayer.Builder(context).build().apply {
+            addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    playbackError = error.message ?: "Video source could not be played."
+                }
+            })
             setMediaItem(MediaItem.fromUri(url))
             prepare()
             playWhenReady = true
@@ -174,6 +187,27 @@ private fun ArchiveVideoPlayer(url: String) {
         update = { it.player = player },
         modifier = Modifier.fillMaxWidth().height(230.dp)
     )
+    playbackError?.let { message ->
+        Text("Playback error: $message", color = Color(0xFFFF9A9A), fontSize = 11.sp,
+            modifier = Modifier.padding(top = 6.dp))
+    }
+}
+
+private fun enqueueLegalDownload(context: Context, title: String, url: String): Boolean {
+    if (!url.startsWith("https://archive.org/", ignoreCase = true)) return false
+    return try {
+        val safeName = title.replace(Regex("[^A-Za-z0-9._-]"), "_").take(70).ifBlank { "TDXOTT_video" }
+        val request = DownloadManager.Request(Uri.parse(url))
+            .setTitle(title)
+            .setDescription("TD X OTT legal video download")
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setAllowedOverMetered(true)
+            .setAllowedOverRoaming(false)
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "$safeName.mp4")
+        val manager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        manager.enqueue(request)
+        true
+    } catch (_: Exception) { false }
 }
 
 @Composable
@@ -262,13 +296,22 @@ private fun OttHome() {
                                 Text(item.subtitle, color = Color(0xFFFF7890), fontSize = 12.sp, modifier = Modifier.padding(top = 5.dp))
                                 Text("TD X OTT  •  HD CATALOGUE", color = Color.Gray, fontSize = 10.sp,
                                     modifier = Modifier.padding(top = 8.dp))
-                                Row(Modifier.fillMaxWidth().padding(top = 15.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(Modifier.fillMaxWidth().padding(top = 15.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Button(onClick = { if (item.streamUrl.isNotBlank()) playerRequested = true },
-                                        modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = accent)) {
-                                        Text(if (playerRequested && item.streamUrl.isNotBlank()) "▶ PLAYING" else "▶ PLAY")
+                                        modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = accent),
+                                        enabled = item.streamUrl.isNotBlank()) {
+                                        Text(if (playerRequested) "▶ PLAYING" else "▶ PLAY")
+                                    }
+                                    OutlinedButton(onClick = {
+                                        val ok = enqueueLegalDownload(context = LocalContext.current, title = item.name, url = item.streamUrl)
+                                        Toast.makeText(LocalContext.current,
+                                            if (ok) "Download started. Check Downloads notification/folder." else "Is title ka authorized downloadable video source available nahi hai.",
+                                            Toast.LENGTH_LONG).show()
+                                    }, modifier = Modifier.weight(1f), enabled = item.streamUrl.isNotBlank()) {
+                                        Text("⇩ DOWNLOAD")
                                     }
                                     OutlinedButton(onClick = { saved = !saved }, modifier = Modifier.weight(1f)) {
-                                        Text(if (saved) "✓ MY LIST" else "+ MY LIST")
+                                        Text(if (saved) "✓ LIST" else "+ LIST")
                                     }
                                 }
                                 if (item.streamUrl.isNotBlank() && playerRequested) {
@@ -325,6 +368,16 @@ private fun OttHome() {
                                     modifier = Modifier.padding(bottom = 28.dp))
                             }
                         }
+                    } else if (tab == "Downloads") {
+                        Column(Modifier.padding(top = 18.dp)) {
+                            Text("DOWNLOADABLE LEGAL VIDEOS", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 16.dp))
+                            Text("Sirf un titles ka download chalega jinke paas authorized video file source hai.",
+                                color = Color.LightGray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                            MediaSection("Available downloads", legalClassics) { selected = it }
+                            if (legalClassics.isEmpty()) Text("Abhi koi legal downloadable video load nahi hua. Internet check karke refresh karein.",
+                                color = Color.Gray, modifier = Modifier.padding(16.dp))
+                        }
                     } else if (tab == "Football" || tab == "Cricket" || tab == "HBO") {
                         Column(Modifier.padding(24.dp)) {
                             Text(tab, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -367,7 +420,7 @@ private fun OttHome() {
                 Row(Modifier.fillMaxWidth().background(Color(0xFF11141D)).navigationBarsPadding().padding(vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly) {
                     listOf("Home", "Premium", "VIP", "Downloads").forEach { item ->
-                        Column(Modifier.clickable { bottom = item; if (item == "Home") { tab = "Home"; selected = null } }
+                        Column(Modifier.clickable { bottom = item; if (item == "Home") { tab = "Home"; selected = null } else if (item == "Downloads") { tab = "Downloads"; selected = null } }
                             .padding(horizontal = 9.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(when (item) { "Home" -> "⌂"; "Premium" -> "✦"; "VIP" -> "♛"; else -> "⇩" },
                                 color = if (bottom == item) accent else Color.Gray, fontSize = 19.sp)
