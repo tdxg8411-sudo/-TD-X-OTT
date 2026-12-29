@@ -267,7 +267,7 @@ private fun OttHome() {
                             placeholder = { Text("Search movies, series & anime") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                         Spacer(Modifier.height(12.dp))
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            items(listOf("Trending", "Movie", "Anime", "TV", "Football", "Cricket", "HBO")) { name ->
+                            items(listOf("Football", "Trending", "Movie", "Anime", "Cricket", "TV")) { name ->
                                 Surface(shape = RoundedCornerShape(20.dp), color = if (tab == name || (tab == "Home" && name == "Trending")) accent else tile,
                                     modifier = Modifier.clickable { tab = name }) {
                                     Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
@@ -379,7 +379,7 @@ private fun OttHome() {
                             if (legalClassics.isEmpty()) Text("Abhi koi legal downloadable video load nahi hua. Internet check karke refresh karein.",
                                 color = Color.Gray, modifier = Modifier.padding(16.dp))
                         }
-                    } else if (tab == "Football" || tab == "Cricket" || tab == "HBO") {
+                    } else if (tab == "Football" || tab == "Cricket") {
                         Column(Modifier.padding(24.dp)) {
                             Text(tab, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                             Text("Yeh section authorized data provider connect hone par available hoga.", color = Color.LightGray)
@@ -398,32 +398,36 @@ private fun OttHome() {
                             }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Movie") {
-                            MediaSection("Trending Movies", ml) { selected = it }
-                            MediaSection("Top Movies", ml.reversed()) { selected = it }
-                            MediaSection("Hollywood", ml) { selected = it }
-                            MediaSection("Bollywood", ml) { selected = it }
-                            MediaSection("South Indian", ml.reversed()) { selected = it }
+                            MediaSection("Popular Movies", ml) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Movie") {
                             MediaSection("Free Legal Classics • Play", legalClassics) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Anime") {
                             MediaSection("Popular Anime", al) { selected = it }
-                            MediaSection("Anime • Hindi search", al) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "TV") {
                             MediaSection("Trending TV Series", sl) { selected = it }
-                            MediaSection("Top Series", sl.reversed()) { selected = it }
                         }
                         Text("Catalogue: TMDB • TVmaze • AniList • Internet Archive", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(18.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth().background(Color(0xFF11141D)).navigationBarsPadding().padding(vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf("Home", "Premium", "VIP", "Downloads").forEach { item ->
-                        Column(Modifier.clickable { bottom = item; if (item == "Home") { tab = "Home"; selected = null } else if (item == "Downloads") { tab = "Downloads"; selected = null } }
-                            .padding(horizontal = 9.dp, vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(when (item) { "Home" -> "⌂"; "Premium" -> "✦"; "VIP" -> "♛"; else -> "⇩" },
+                    listOf("Home", "Movies", "Anime", "Series", "Downloads").forEach { item ->
+                        Column(Modifier.clickable {
+                            bottom = item
+                            selected = null
+                            tab = when (item) {
+                                "Movies" -> "Movie"
+                                "Anime" -> "Anime"
+                                "Series" -> "TV"
+                                "Downloads" -> "Downloads"
+                                else -> "Home"
+                            }
+                        }.padding(horizontal = 7.dp, vertical = 5.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(when (item) { "Home" -> "⌂"; "Movies" -> "▣"; "Anime" -> "✦"; "Series" -> "▤"; else -> "⇩" },
                                 color = if (bottom == item) accent else Color.Gray, fontSize = 19.sp)
                             Text(item, color = if (bottom == item) Color.White else Color.Gray, fontSize = 10.sp)
                         }
