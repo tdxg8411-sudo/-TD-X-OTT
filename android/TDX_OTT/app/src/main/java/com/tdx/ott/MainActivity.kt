@@ -343,19 +343,35 @@ private fun OttHome() {
 
 @Composable
 private fun MediaSection(title: String, titles: List<MediaTitle>, onSelect: (MediaTitle) -> Unit) {
-    Column(Modifier.padding(top = 20.dp)) {
+    Column(Modifier.padding(top = 22.dp)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
-            Text("All  ›", color = Color.LightGray, fontSize = 12.sp)
+            Column {
+                Text(title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.ExtraBold)
+                Box(Modifier.padding(top = 5.dp).width(34.dp).height(3.dp).clip(RoundedCornerShape(4.dp)).background(accent))
+            }
+            Text("SEE ALL  ›", color = Color(0xFFFF6B86), fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
-        if (titles.isEmpty()) Text("No titles available right now", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(16.dp))
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(titles) { item ->
-                Column(Modifier.width(116.dp).clickable { onSelect(item) }) {
-                    AsyncImage(item.image, item.name, Modifier.fillMaxWidth().height(164.dp).clip(RoundedCornerShape(11.dp)), contentScale = ContentScale.Crop)
-                    Spacer(Modifier.height(7.dp))
-                    Text(item.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(item.subtitle, color = Color.Gray, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (titles.isEmpty()) {
+            Text("Titles abhi load nahi hue. Internet check karke refresh karein.", color = Color.Gray, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp))
+        } else {
+            LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                items(titles) { item ->
+                    Column(Modifier.width(132.dp).clickable { onSelect(item) }) {
+                        Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(13.dp))) {
+                            AsyncImage(item.image, item.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                            Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(66.dp)
+                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xE8000000)))))
+                            Surface(Modifier.align(Alignment.TopStart).padding(7.dp), color = accent, shape = RoundedCornerShape(5.dp)) {
+                                Text(item.category.uppercase(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp))
+                            }
+                            Text("DETAILS  ›", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.align(Alignment.BottomStart).padding(9.dp))
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(item.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(item.subtitle, color = Color(0xFF9CA8BD), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
             }
         }
