@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
-        buildConfigField("String", "AI_API_URL", "\\\"$aiApiUrl\\\"")
+        buildConfigField("String", "AI_API_URL", "\"$aiApiUrl\"")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
