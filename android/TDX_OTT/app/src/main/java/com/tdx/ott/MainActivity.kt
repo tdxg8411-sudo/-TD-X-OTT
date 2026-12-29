@@ -217,22 +217,24 @@ private fun OttHome() {
                         }
                         TextButton(onClick = { if (!loading) scope.launch { refresh() } }) { Text("↻ Refresh", color = Color.White) }
                     }
-                    OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        placeholder = { Text("Search movies, anime or series...") }, singleLine = true, shape = RoundedCornerShape(14.dp))
-                    Spacer(Modifier.height(12.dp))
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        items(listOf("Trending", "Movie", "Anime", "TV", "Football", "Cricket", "HBO")) { name ->
-                            Surface(shape = RoundedCornerShape(20.dp), color = if (tab == name || (tab == "Home" && name == "Trending")) accent else tile,
-                                modifier = Modifier.clickable { tab = name }) {
-                                Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+                    if (selected == null) {
+                        OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            placeholder = { Text("Search movies, anime or series...") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                        Spacer(Modifier.height(12.dp))
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            items(listOf("Trending", "Movie", "Anime", "TV", "Football", "Cricket", "HBO")) { name ->
+                                Surface(shape = RoundedCornerShape(20.dp), color = if (tab == name || (tab == "Home" && name == "Trending")) accent else tile,
+                                    modifier = Modifier.clickable { tab = name }) {
+                                    Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
+                                }
                             }
                         }
                     }
                     if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = accent)
                     if (selected != null) {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                            AsyncImage(selected!!.image, selected!!.name, Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
+                            AsyncImage(selected!!.image, selected!!.name, Modifier.fillMaxWidth().height(210.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                             Spacer(Modifier.height(14.dp))
                             Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(12.dp))
