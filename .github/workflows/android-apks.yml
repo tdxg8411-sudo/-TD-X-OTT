@@ -39,6 +39,8 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
         run: gradle -p "${{ matrix.app.project }}" assembleDebug
 
       - name: Upload APK
