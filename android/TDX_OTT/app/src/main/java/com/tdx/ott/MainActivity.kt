@@ -115,6 +115,7 @@ private fun OttHome() {
     var search by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Home") }
     var selected by remember { mutableStateOf<MediaTitle?>(null) }
+    var selectedLanguage by remember { mutableStateOf("Hindi") }
     var bottom by remember { mutableStateOf("Home") }
     val scope = rememberCoroutineScope()
     suspend fun refresh() {
@@ -163,6 +164,20 @@ private fun OttHome() {
                             Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                             Text(selected!!.subtitle, color = accent)
                             Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray, modifier = Modifier.padding(vertical = 10.dp))
+                            Text("Audio / Subtitle Language", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(listOf("Hindi", "English", "Tamil", "Telugu", "Japanese", "Malayalam", "Kannada", "Bengali")) { lang ->
+                                    Surface(shape = RoundedCornerShape(18.dp),
+                                        color = if (selectedLanguage == lang) accent else tile,
+                                        modifier = Modifier.clickable { selectedLanguage = lang }) {
+                                        Text(lang, color = Color.White, fontSize = 12.sp,
+                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+                                    }
+                                }
+                            }
+                            Text("Selected preference: $selectedLanguage. Actual audio/subtitle options depend on the authorized video source.",
+                                color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
                             Text("Video playback ke liye authorized streaming provider connect karna hoga.", color = Color.Gray, fontSize = 12.sp)
                             Button(onClick = { selected = null }) { Text("Back to Home") }
                         }
