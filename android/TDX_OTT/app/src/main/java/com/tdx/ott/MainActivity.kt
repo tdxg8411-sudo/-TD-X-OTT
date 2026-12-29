@@ -3,6 +3,12 @@ package com.tdx.ott
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.DisposableEffect
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.PlayerView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -36,7 +42,7 @@ import java.net.URLEncoder
 private val page = Color(0xFF080A10)
 private val tile = Color(0xFF171B27)
 private val accent = Color(0xFFFF3158)
-private data class MediaTitle(val name: String, val subtitle: String, val image: String, val category: String, val overview: String = "")
+private data class MediaTitle(val name: String, val subtitle: String, val image: String, val category: String, val overview: String = "", val streamUrl: String = "", val license: String = "")
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); setContent { OttHome() } }
@@ -106,11 +112,74 @@ private suspend fun loadMovies(): List<MediaTitle> {
     }
 }
 
+private suspend fun loadLegalClassics(): List<MediaTitle> = withContext(Dispatchers.IO) {
+    // Search only Internet Archive items that declare a public-domain licence.
+    val query = URLEncoder.encode("collection:prelinger AND mediatype:movies AND licenseurl:*publicdomain*", "UTF-8")
+    val searchUrl = "https://archive.org/advancedsearch.php?q=$query&fl[]=identifier&fl[]=title&fl[]=year&fl[]=licenseurl&rows=24&page=1&output=json&sort[]=downloads+desc"
+    val docs = JSONObject(getJson(searchUrl)).getJSONObject("response").getJSONArray("docs")
+    val results = mutableListOf<MediaTitle>()
+    for (i in 0 until minOf(docs.length(), 24)) {
+        val doc = docs.optJSONObject(i) ?: continue
+        val id = doc.optString("identifier")
+        if (id.isBlank()) continue
+        try {
+            val meta = JSONObject(getJson("https://archive.org/metadata/" + URLEncoder.encode(id, "UTF-8")))
+            val metadata = meta.optJSONObject("metadata") ?: continue
+            val license = metadata.optString("licenseurl", doc.optString("licenseurl"))
+            if (!license.contains("publicdomain", true)) continue
+            val files = meta.optJSONArray("files") ?: continue
+            var mp4 = ""
+            for (j in 0 until files.length()) {
+                val file = files.optJSONObject(j) ?: continue
+                val name = file.optString("name")
+                if (name.endsWith(".mp4", true) && !name.contains("thumb", true) && !name.contains("_small", true)) {
+                    mp4 = name
+                    break
+                }
+            }
+            if (mp4.isBlank()) continue
+            val encodedName = mp4.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+            val stream = "https://archive.org/download/$id/$encodedName"
+            results.add(MediaTitle(
+                metadata.optString("title", doc.optString("title", id)),
+                "Public-domain classic • " + metadata.optString("year", doc.optString("year", "")),
+                "https://archive.org/services/img/$id",
+                "Free Legal Movie",
+                metadata.optString("description").take(500),
+                stream,
+                license
+            ))
+        } catch (_: Exception) { /* Skip items with missing metadata or no MP4 */ }
+    }
+    results
+}
+
+@Composable
+private fun ArchiveVideoPlayer(url: String) {
+    val context = LocalContext.current
+    val player = remember(url) {
+        ExoPlayer.Builder(context).build().apply {
+            setMediaItem(MediaItem.fromUri(url))
+            prepare()
+            playWhenReady = true
+        }
+    }
+    DisposableEffect(player) {
+        onDispose { player.release() }
+    }
+    AndroidView(
+        factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
+        update = { it.player = player },
+        modifier = Modifier.fillMaxWidth().height(230.dp)
+    )
+}
+
 @Composable
 private fun OttHome() {
     var movies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var series by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var anime by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
+    var legalClassics by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
     var loading by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var tab by remember { mutableStateOf("Home") }
@@ -161,7 +230,7 @@ private fun OttHome() {
                         Column(Modifier.fillMaxWidth().padding(16.dp)) {
                             AsyncImage(selected!!.image, selected!!.name, Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                             Spacer(Modifier.height(14.dp))
-                            Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)\n                            if (selected!!.streamUrl.isNotBlank()) {\n                                Spacer(Modifier.height(12.dp))\n                                ArchiveVideoPlayer(selected!!.streamUrl)\n                                Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))\n                                Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)\n                            }
                             Text(selected!!.subtitle, color = accent)
                             Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray, modifier = Modifier.padding(vertical = 10.dp))
                             Text("Audio / Subtitle Language", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
@@ -214,7 +283,7 @@ private fun OttHome() {
                             MediaSection("Trending TV Series", sl) { selected = it }
                             MediaSection("Top Series", sl.reversed()) { selected = it }
                         }
-                        Text("Catalogue: TMDB • TVmaze • Jikan", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(18.dp))
+                        Text("Catalogue: TMDB • TVmaze • AniList • Internet Archive", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(18.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth().background(Color(0xFF11141D)).navigationBarsPadding().padding(vertical = 7.dp),
