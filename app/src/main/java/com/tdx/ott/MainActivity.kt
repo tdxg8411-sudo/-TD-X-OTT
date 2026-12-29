@@ -28,6 +28,7 @@ class MainActivity : Activity() {
     private var activeCategory = "Home"
     private var searchBox: EditText? = null
     private val catalog = mutableListOf<TitleItem>()
+    private val favorites = mutableSetOf<String>()
 
     data class TitleItem(
         val id: Int,
@@ -42,6 +43,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         apiKey = prefs.getString("tmdb_key", "") ?: ""
+        favorites.addAll(prefs.getStringSet("favorites", emptySet()) ?: emptySet())
         window.statusBarColor = bg
         window.navigationBarColor = bg
         showHome()
@@ -73,7 +75,7 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(8, 6, 8, 6)
         }
-        header.addView(label("TD X", 25f, Color.WHITE, true))
+        header.addView(label("▶ TD X", 25f, Color.WHITE, true))
         header.addView(label("OTT", 25f, accent, true))
         val spacer = Space(this)
         header.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
@@ -131,7 +133,7 @@ class MainActivity : Activity() {
         page.addView(nav)
 
         val hero = TextView(this).apply {
-            text = "YOUR ENTERTAINMENT\\nUNIVERSE\\n\\nDiscover movies, anime and series"
+            text = "TD X OTT  •  ENTERTAINMENT\\nDiscover your next favourite\\nMovies  |  Anime  |  Series"
             textSize = 22f
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
@@ -148,7 +150,23 @@ class MainActivity : Activity() {
         addSection(page, "🔥 Trending Movies", "movie")
         addSection(page, "🍥 Popular Anime", "anime")
         addSection(page, "📺 Trending Series", "tv")
+        addFavoritesSection(page)
         addBottomNav()
+    }
+
+    private fun favoriteKey(item: TitleItem) = item.kind + ":" + item.id
+
+    private fun addFavoritesSection(page: LinearLayout) {
+        page.addView(label("♥ My Favorites", 19f, Color.WHITE, true))
+        val saved = catalog.filter { favorites.contains(favoriteKey(it)) }
+        if (saved.isEmpty()) page.addView(label("Your saved titles will appear here. Open a title and tap Save to Favorites.", 13f, muted))
+        else {
+            val strip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            val horizontal = HorizontalScrollView(this)
+            horizontal.addView(strip)
+            page.addView(horizontal)
+            saved.forEach { strip.addView(posterCard(it, 132, 210)) }
+        }
     }
 
     private fun addBottomNav() {
@@ -280,7 +298,7 @@ class MainActivity : Activity() {
                     else -> if (apiKey.isBlank()) emptyList() else fetchTmdb(kind, query)
                 }
             } catch (_: Exception) { emptyList() }
-            runOnUiThread { done(result) }
+            runOnUiThread { catalog.addAll(result); done(result) }
         }
     }
 
@@ -346,13 +364,34 @@ class MainActivity : Activity() {
         page.addView(label(item.name, 25f, Color.WHITE, true))
         page.addView(label(item.kind.uppercase() + "  •  " + item.year + "  •  ★ " + item.rating, 13f, muted))
         page.addView(label(item.overview.ifBlank { "Explore this title and its official viewing options." }, 15f))
+        page.addView(action(if (favorites.contains(favoriteKey(item))) "♥ Saved to Favorites" else "♡ Save to Favorites") {
+            val key = favoriteKey(item)
+            if (favorites.contains(key)) favorites.remove(key) else favorites.add(key)
+            prefs.edit().putStringSet("favorites", favorites.toSet()).apply()
+            showDetails(item)
+        })
         page.addView(action("▶ Watch official trailer on YouTube") {
             openUrl("https://www.youtube.com/results?search_query=" + enc(item.name + " official trailer"))
         })
         page.addView(action("Find legal streaming options") {
             openUrl("https://www.justwatch.com/in/search?q=" + enc(item.name))
         })
-        page.addView(label("Full episodes and movies require an authorized streaming source. TD X OTT does not host copyrighted video.", 12f, muted))
+        page.addView(action("▶ Open my authorized video link") {
+            val input = EditText(this).apply {
+                hint = "Paste your own authorized video URL"
+                setTextColor(Color.WHITE)
+                setHintTextColor(muted)
+            }
+            AlertDialog.Builder(this).setTitle("Play authorized video")
+                .setMessage("Use a video URL you own or are licensed to stream.")
+                .setView(input)
+                .setPositiveButton("Open") { _, _ ->
+                    val value = input.text.toString().trim()
+                    if (value.startsWith("https://") || value.startsWith("http://")) openUrl(value)
+                    else Toast.makeText(this, "Please enter a valid http/https URL", Toast.LENGTH_LONG).show()
+                }.setNegativeButton("Cancel", null).show()
+        })
+        page.addView(label("Full episodes and movies require an authorized streaming source. This app does not host copyrighted video.", 12f, muted))
     }
 
     private fun askApiKey() {
