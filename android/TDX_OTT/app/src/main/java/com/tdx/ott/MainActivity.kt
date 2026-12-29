@@ -252,6 +252,11 @@ private fun OttHome() {
                                 Spacer(Modifier.height(10.dp))
                                 Text("▶ Is title ke liye abhi verified, authorized video link available nahi hai.", color = Color.Gray, fontSize = 12.sp)
                             }
+                            MediaSection(
+                                "More Videos",
+                                legalClassics.filter { it.name != selected!!.name },
+                                onSelect = { selected = it }
+                            )
                             Text(selected!!.subtitle, color = accent)
                             Text(selected!!.overview.ifBlank { "Description available nahi hai." }, color = Color.LightGray, modifier = Modifier.padding(vertical = 10.dp))
                             Text("Audio / Subtitle Language", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold,
@@ -268,11 +273,6 @@ private fun OttHome() {
                             }
                             Text("Selected preference: $selectedLanguage. Actual audio/subtitle options depend on the authorized video source.",
                                 color = Color.Gray, fontSize = 11.sp, modifier = Modifier.padding(top = 8.dp, bottom = 10.dp))
-                            MediaSection(
-                                "More Videos",
-                                legalClassics.filter { it.name != selected!!.name },
-                                onSelect = { selected = it }
-                            )
                             Button(onClick = { selected = null }) { Text("Back to Home") }
                         }
                     } else if (tab == "Football" || tab == "Cricket" || tab == "HBO") {
