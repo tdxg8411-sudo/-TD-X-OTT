@@ -3,6 +3,7 @@ package com.tdx.ott
 import android.os.Bundle
 import android.app.DownloadManager
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
 import android.os.Environment
 import android.widget.Toast
@@ -314,6 +315,20 @@ private fun OttHome() {
                                     OutlinedButton(onClick = { saved = !saved }, modifier = Modifier.weight(1f)) {
                                         Text(if (saved) "✓ LIST" else "+ LIST")
                                     }
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val query = URLEncoder.encode(item.name, "UTF-8")
+                                        val watchUrl = "https://www.justwatch.com/in/search?q=$query"
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(watchUrl)))
+                                        } catch (_: Exception) {
+                                            Toast.makeText(context, "Browser open nahi ho saka.", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+                                ) {
+                                    Text("WHERE TO WATCH LEGALLY  ↗")
                                 }
                                 if (item.streamUrl.isNotBlank() && playerRequested) {
                                     Spacer(Modifier.height(14.dp))
