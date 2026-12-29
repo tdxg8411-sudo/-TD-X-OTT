@@ -235,22 +235,21 @@ private fun OttHome() {
                             AsyncImage(selected!!.image, selected!!.name, Modifier.fillMaxWidth().height(330.dp).clip(RoundedCornerShape(18.dp)), contentScale = ContentScale.Crop)
                             Spacer(Modifier.height(14.dp))
                             Text(selected!!.name, color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                            if (selected!!.streamUrl.isNotBlank()) {
-                                Spacer(Modifier.height(12.dp))
-                                Button(
-                                    onClick = { playerRequested = true },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(containerColor = accent)
-                                ) { Text(if (playerRequested) "▶ Playing video" else "▶ Play Video", color = Color.White) }
-                                if (playerRequested) {
-                                    Spacer(Modifier.height(10.dp))
-                                    ArchiveVideoPlayer(selected!!.streamUrl)
-                                    Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                                    Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)
-                                }
-                            } else {
+                            Spacer(Modifier.height(12.dp))
+                            Button(
+                                onClick = {
+                                    if (selected!!.streamUrl.isNotBlank()) playerRequested = true
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(containerColor = accent)
+                            ) { Text(if (playerRequested && selected!!.streamUrl.isNotBlank()) "▶ Playing video" else "▶ Play Video", color = Color.White) }
+                            if (selected!!.streamUrl.isNotBlank() && playerRequested) {
                                 Spacer(Modifier.height(10.dp))
-                                Text("▶ Is title ke liye abhi verified, authorized video link available nahi hai.", color = Color.Gray, fontSize = 12.sp)
+                                ArchiveVideoPlayer(selected!!.streamUrl)
+                                Text("Source: Internet Archive • Declared public-domain licence", color = Color.LightGray, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                                Text(selected!!.license, color = Color.Gray, fontSize = 10.sp)
+                            } else if (selected!!.streamUrl.isBlank()) {
+                                Text("Is title ke liye abhi verified, authorized full-video link available nahi hai. Play button dikh raha hai, lekin video tabhi chalega jab legal stream milega.", color = Color.Gray, fontSize = 12.sp)
                             }
                             MediaSection(
                                 "More Videos",
