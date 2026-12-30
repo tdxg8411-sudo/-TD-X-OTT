@@ -345,6 +345,40 @@ private fun OttHome() {
                             Text("⟳", color = Color.White, fontSize = 21.sp)
                         }
                     }
+                    if (selected == null && tab == "Home") {
+                        Text("What to watch", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 10.dp))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            listOf("Netflix" to "https://www.netflix.com/in/", "Prime Video" to "https://www.primevideo.com/",
+                                "JioHotstar" to "https://www.jiohotstar.com/").forEach { service ->
+                                Surface(Modifier.weight(1f).clickable {
+                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(service.second))) }
+                                    catch (_: Exception) { Toast.makeText(context, "Link open nahi ho saka.", Toast.LENGTH_SHORT).show() }
+                                }, color = tile, shape = RoundedCornerShape(12.dp)) {
+                                    Text(service.first, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 13.dp), maxLines = 1)
+                                }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = { tab = "Apps"; bottom = "More" },
+                                colors = ButtonDefaults.buttonColors(containerColor = accent), modifier = Modifier.weight(1f)) {
+                                Text("Join All", fontWeight = FontWeight.Bold)
+                            }
+                            Text("TOP 10 Today", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.weight(1f))
+                        }
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(listOf("Movies", "Shows", "Anime", "Asian/Regional")) { label ->
+                                Surface(color = if (tab == label) accent else tile, shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.clickable { tab = when (label) { "Movies" -> "Movie"; "Shows" -> "TV"; else -> label } }) {
+                                    Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp))
+                                }
+                            }
+                        }
+                    }
                     if (selected == null) {
                         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                             placeholder = { Text("Search movies, series & anime") }, singleLine = true, shape = RoundedCornerShape(14.dp))
@@ -513,21 +547,20 @@ private fun OttHome() {
                 }
                 Row(Modifier.fillMaxWidth().background(Color(0xFF11141D)).navigationBarsPadding().padding(vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf("Home", "Movies", "Anime", "Series", "Apps", "Downloads").forEach { item ->
+                    listOf("Home", "Search", "Live TV", "History", "More").forEach { item ->
                         Column(Modifier.clickable {
                             bottom = item
                             selected = null
                             tab = when (item) {
-                                "Movies" -> "Movie"
-                                "Anime" -> "Anime"
-                                "Series" -> "TV"
-                                "Apps" -> "Apps"
-                                "Downloads" -> "Downloads"
+                                "Search" -> "Search"
+                                "Live TV" -> "Live TV"
+                                "History" -> "History"
+                                "More" -> "Apps"
                                 else -> "Home"
                             }
-                        }.padding(horizontal = 7.dp, vertical = 5.dp),
+                        }.padding(horizontal = 8.dp, vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(when (item) { "Home" -> "⌂"; "Movies" -> "▣"; "Anime" -> "✦"; "Series" -> "▤"; "Apps" -> "⊞"; else -> "⇩" },
+                            Text(when (item) { "Home" -> "⌂"; "Search" -> "⌕"; "Live TV" -> "▣"; "History" -> "◷"; else -> "☰" },
                                 color = if (bottom == item) accent else Color.Gray, fontSize = 19.sp)
                             Text(item, color = if (bottom == item) Color.White else Color.Gray, fontSize = 10.sp)
                         }
