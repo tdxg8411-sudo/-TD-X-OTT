@@ -337,8 +337,8 @@ private fun OttHome() {
                                 modifier = Modifier.size(48.dp)
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                Text("TD X", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
-                                Text("OTT  •  ENTERTAINMENT", color = Color(0xFF9CA8BD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                                Text("TDX OTT", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Black, letterSpacing = 1.sp)
+                                Text("WHAT TO WATCH", color = Color(0xFF9CA8BD), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
                             }
                         }
                         TextButton(onClick = { if (!loading) scope.launch { refresh() } }) {
@@ -349,14 +349,20 @@ private fun OttHome() {
                         Text("What to watch", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 10.dp))
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            listOf("Netflix" to "https://www.netflix.com/in/", "Prime Video" to "https://www.primevideo.com/",
-                                "JioHotstar" to "https://www.jiohotstar.com/").forEach { service ->
-                                Surface(Modifier.weight(1f).clickable {
-                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(service.second))) }
+                            listOf("N" to "Netflix" to "https://www.netflix.com/in/",
+                                "▶" to "Prime Video" to "https://www.primevideo.com/",
+                                "J" to "JioHotstar" to "https://www.jiohotstar.com/").forEach { entry ->
+                                val service = entry.first.second
+                                val symbol = entry.first.first
+                                Surface(Modifier.weight(1f).height(72.dp).clickable {
+                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.second))) }
                                     catch (_: Exception) { Toast.makeText(context, "Link open nahi ho saka.", Toast.LENGTH_SHORT).show() }
                                 }, color = tile, shape = RoundedCornerShape(12.dp)) {
-                                    Text(service.first, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 13.dp), maxLines = 1)
+                                    Column(Modifier.fillMaxSize().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center) {
+                                        Text(symbol, color = accent, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                        Text(service, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                    }
                                 }
                             }
                         }
@@ -366,8 +372,8 @@ private fun OttHome() {
                                 colors = ButtonDefaults.buttonColors(containerColor = accent), modifier = Modifier.weight(1f)) {
                                 Text("Join All", fontWeight = FontWeight.Bold)
                             }
-                            Text("TOP 10 Today", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.weight(1f))
+                            Text("TOP 10 Today  ›", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.weight(1f).clickable { tab = "Trending" })
                         }
                         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(listOf("Movies", "Shows", "Anime", "Asian/Regional")) { label ->
@@ -379,19 +385,10 @@ private fun OttHome() {
                             }
                         }
                     }
-                    if (selected == null) {
+                    if (selected == null && tab != "Home") {
                         OutlinedTextField(search, { search = it }, Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                             placeholder = { Text("Search movies, series & anime") }, singleLine = true, shape = RoundedCornerShape(14.dp))
                         Spacer(Modifier.height(12.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            items(listOf("Football", "Trending", "Movie", "Anime", "Cricket", "TV")) { name ->
-                                Surface(shape = RoundedCornerShape(20.dp), color = if (tab == name || (tab == "Home" && name == "Trending")) accent else tile,
-                                    modifier = Modifier.clickable { tab = name }) {
-                                    Text(name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp))
-                                }
-                            }
-                        }
                     }
                     if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = accent)
                     if (tab == "Apps" && selected == null) {
@@ -531,7 +528,8 @@ private fun OttHome() {
                             }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Movie") {
-                            MediaSection("Popular Movies", ml) { selected = it }
+                            MediaSection("TOP 10 Today", (ml + sl + al).take(10)) { selected = it }
+                            MediaSection("Movies", ml) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Movie") {
                             MediaSection("Free Legal Classics • Play", legalClassics) { selected = it }
