@@ -412,18 +412,18 @@ private fun OttHome() {
                                     modifier = Modifier.padding(top = 8.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 15.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Button(onClick = {
-                                        if (item.category == "Anime") {
+                                        if (item.streamUrl.isNotBlank()) {
+                                            playerRequested = true
+                                        } else if (item.category in listOf("Anime", "Movie", "TV")) {
                                             val query = URLEncoder.encode(item.name, "UTF-8")
                                             val watchUrl = "https://www.justwatch.com/in/search?q=$query"
                                             try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(watchUrl))) }
-                                            catch (_: Exception) { Toast.makeText(context, "Anime source open nahi ho saka.", Toast.LENGTH_SHORT).show() }
-                                        } else if (item.streamUrl.isNotBlank()) {
-                                            playerRequested = true
+                                            catch (_: Exception) { Toast.makeText(context, "Watch source open nahi ho saka.", Toast.LENGTH_SHORT).show() }
                                         }
                                     },
                                         modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = accent),
-                                        enabled = item.category == "Anime" || item.streamUrl.isNotBlank()) {
-                                        Text(if (item.category == "Anime") "▶ WATCH" else if (playerRequested) "▶ PLAYING" else "▶ PLAY")
+                                        enabled = item.category in listOf("Anime", "Movie", "TV") || item.streamUrl.isNotBlank()) {
+                                        Text(if (item.category in listOf("Anime", "Movie", "TV")) "▶ WATCH" else if (playerRequested) "▶ PLAYING" else "▶ PLAY")
                                     }
                                     OutlinedButton(onClick = {
                                         val ok = enqueueLegalDownload(context = context, title = item.name, url = item.streamUrl)
