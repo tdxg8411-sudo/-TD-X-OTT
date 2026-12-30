@@ -607,19 +607,37 @@ private fun MediaSection(title: String, titles: List<MediaTitle>, onSelect: (Med
                         Text(item.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(item.subtitle, color = Color(0xFF9CA8BD), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(5.dp))
-                        OutlinedButton(
-                            onClick = {
-                                val ok = enqueueLegalDownload(context, item.name, item.streamUrl)
-                                Toast.makeText(context,
-                                    if (ok) "Download started. Check Downloads notification/folder."
-                                    else "Is title ka authorized downloadable video source available nahi hai.",
-                                    Toast.LENGTH_LONG).show()
-                            },
-                            enabled = item.streamUrl.isNotBlank(),
-                            modifier = Modifier.fillMaxWidth().height(34.dp),
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                        ) {
-                            Text("⇩ DOWNLOAD", fontSize = 9.sp)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    if (item.streamUrl.isNotBlank()) {
+                                        onSelect(item)
+                                    } else {
+                                        val query = URLEncoder.encode(item.name, "UTF-8")
+                                        val watchUrl = "https://www.justwatch.com/in/search?q=$query"
+                                        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(watchUrl))) }
+                                        catch (_: Exception) { Toast.makeText(context, "Watch source open nahi ho saka.", Toast.LENGTH_SHORT).show() }
+                                    }
+                                },
+                                modifier = Modifier.weight(1f).height(34.dp),
+                                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)
+                            ) {
+                                Text("▶ WATCH", fontSize = 9.sp)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val ok = enqueueLegalDownload(context, item.name, item.streamUrl)
+                                    Toast.makeText(context,
+                                        if (ok) "Download started. Check Downloads notification/folder."
+                                        else "Is title ka authorized downloadable video source available nahi hai.",
+                                        Toast.LENGTH_LONG).show()
+                                },
+                                enabled = item.streamUrl.isNotBlank(),
+                                modifier = Modifier.weight(1f).height(34.dp),
+                                contentPadding = PaddingValues(horizontal = 3.dp, vertical = 0.dp)
+                            ) {
+                                Text("⇩ DOWNLOAD", fontSize = 9.sp)
+                            }
                         }
                     }
                 }
