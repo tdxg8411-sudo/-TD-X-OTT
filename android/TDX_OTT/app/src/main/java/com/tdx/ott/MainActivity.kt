@@ -211,6 +211,88 @@ private fun enqueueLegalDownload(context: Context, title: String, url: String): 
     } catch (_: Exception) { false }
 }
 
+
+private data class OTTApp(val name: String, val group: String, val url: String, val note: String)
+
+private val ottApps = listOf(
+    OTTApp("Netflix", "OTT", "https://www.netflix.com/in/", "Movies, originals & series"),
+    OTTApp("Prime Video", "OTT", "https://www.primevideo.com/", "Movies & series"),
+    OTTApp("JioHotstar", "OTT", "https://www.jiohotstar.com/", "Movies, series & sports"),
+    OTTApp("Sony LIV", "OTT", "https://www.sonyliv.com/", "Shows, movies & sports"),
+    OTTApp("ZEE5", "OTT", "https://www.zee5.com/", "Indian movies & shows"),
+    OTTApp("Apple TV+", "OTT", "https://tv.apple.com/", "Apple Originals"),
+    OTTApp("Lionsgate Play", "OTT", "https://lionsgateplay.com/", "Movies & originals"),
+    OTTApp("aha", "OTT", "https://www.aha.video/", "Telugu & Tamil entertainment"),
+    OTTApp("Sun NXT", "OTT", "https://www.sunnxt.com/", "South Indian entertainment"),
+    OTTApp("Eros Now", "OTT", "https://erosnow.com/", "Indian movies"),
+    OTTApp("MX Player", "OTT", "https://www.mxplayer.in/", "Movies & web shows"),
+    OTTApp("YouTube", "OTT", "https://www.youtube.com/", "Official movies & channels"),
+    OTTApp("Plex", "OTT", "https://watch.plex.tv/", "Free, ad-supported streaming"),
+    OTTApp("Crunchyroll", "Anime", "https://www.crunchyroll.com/", "Anime streaming"),
+    OTTApp("Muse Asia", "Anime", "https://www.youtube.com/@MuseAsia", "Official anime channel"),
+    OTTApp("Ani-One Asia", "Anime", "https://www.youtube.com/@AniOneAsia", "Official anime channel"),
+    OTTApp("Bilibili", "Anime", "https://www.bilibili.tv/", "Anime & Asian entertainment"),
+    OTTApp("Anime-Planet", "Anime", "https://www.anime-planet.com/", "Anime discovery & watch links"),
+    OTTApp("JustWatch India", "Discovery", "https://www.justwatch.com/in", "Find where a title streams legally"),
+    OTTApp("Internet Archive", "Free Legal", "https://archive.org/details/feature_films", "Public-domain & openly licensed films")
+)
+
+@Composable
+private fun AppsDirectory() {
+    var query by remember { mutableStateOf("") }
+    var filter by remember { mutableStateOf("All") }
+    val context = LocalContext.current
+    val filters = listOf("All", "OTT", "Anime", "Discovery", "Free Legal")
+    val shown = ottApps.filter {
+        (filter == "All" || it.group == filter) &&
+        (query.isBlank() || it.name.contains(query, true) || it.note.contains(query, true))
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text("ALL OTT APPS", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+        Text("Official apps & websites • Tap any card to open", color = Color(0xFF9CA8BD), fontSize = 12.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+            placeholder = { Text("Search OTT, movies, anime apps") }, singleLine = true,
+            shape = RoundedCornerShape(14.dp))
+        LazyRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(filters) { item ->
+                Surface(shape = RoundedCornerShape(18.dp), color = if (filter == item) accent else tile,
+                    modifier = Modifier.clickable { filter = item }) {
+                    Text(item, color = Color.White, fontSize = 12.sp,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp))
+                }
+            }
+        }
+        Text("${shown.size} platforms", color = Color.Gray, fontSize = 11.sp,
+            modifier = Modifier.padding(top = 12.dp, bottom = 8.dp))
+        shown.forEach { app ->
+            Surface(color = tile, shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = 9.dp)
+                    .clickable {
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.url))) }
+                        catch (_: Exception) { Toast.makeText(context, "Link open nahi ho saka.", Toast.LENGTH_SHORT).show() }
+                    }) {
+                Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Surface(color = Color(0xFF252B3A), shape = RoundedCornerShape(11.dp)) {
+                        Text(when (app.group) { "Anime" -> "✦"; "Free Legal" -> "▶"; "Discovery" -> "⌕"; else -> "▣" },
+                            color = accent, fontSize = 22.sp, modifier = Modifier.padding(horizontal = 13.dp, vertical = 10.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                        Text(app.name, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(app.note, color = Color(0xFF9CA8BD), fontSize = 11.sp,
+                            modifier = Modifier.padding(top = 3.dp))
+                        Text(app.group.uppercase(), color = Color(0xFFFF7890), fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 5.dp))
+                    }
+                    Text("OPEN ↗", color = Color(0xFFFF7890), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Text("TD X OTT links open each provider's official service. Subscriptions, availability and playback are controlled by the provider.",
+            color = Color.Gray, fontSize = 10.sp, lineHeight = 15.sp, modifier = Modifier.padding(top = 8.dp, bottom = 20.dp))
+    }
+}
+
 @Composable
 private fun OttHome() {
     var movies by remember { mutableStateOf<List<MediaTitle>>(emptyList()) }
@@ -278,7 +360,9 @@ private fun OttHome() {
                         }
                     }
                     if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp), color = accent)
-                    if (selected != null) {
+                    if (tab == "Apps" && selected == null) {
+                        AppsDirectory()
+                    } else if (selected != null) {
                         val item = selected!!
                         var saved by remember(item.name) { mutableStateOf(false) }
                         Column(Modifier.fillMaxWidth()) {
@@ -429,7 +513,7 @@ private fun OttHome() {
                 }
                 Row(Modifier.fillMaxWidth().background(Color(0xFF11141D)).navigationBarsPadding().padding(vertical = 7.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly) {
-                    listOf("Home", "Movies", "Anime", "Series", "Downloads").forEach { item ->
+                    listOf("Home", "Movies", "Anime", "Series", "Apps", "Downloads").forEach { item ->
                         Column(Modifier.clickable {
                             bottom = item
                             selected = null
@@ -437,12 +521,13 @@ private fun OttHome() {
                                 "Movies" -> "Movie"
                                 "Anime" -> "Anime"
                                 "Series" -> "TV"
+                                "Apps" -> "Apps"
                                 "Downloads" -> "Downloads"
                                 else -> "Home"
                             }
                         }.padding(horizontal = 7.dp, vertical = 5.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(when (item) { "Home" -> "⌂"; "Movies" -> "▣"; "Anime" -> "✦"; "Series" -> "▤"; else -> "⇩" },
+                            Text(when (item) { "Home" -> "⌂"; "Movies" -> "▣"; "Anime" -> "✦"; "Series" -> "▤"; "Apps" -> "⊞"; else -> "⇩" },
                                 color = if (bottom == item) accent else Color.Gray, fontSize = 19.sp)
                             Text(item, color = if (bottom == item) Color.White else Color.Gray, fontSize = 10.sp)
                         }
