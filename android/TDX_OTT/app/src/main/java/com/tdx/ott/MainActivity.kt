@@ -348,20 +348,17 @@ private fun OttHome() {
                     if (selected == null && tab == "Home") {
                         Text("What to watch", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.padding(start = 16.dp, top = 2.dp, bottom = 10.dp))
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            listOf("N" to "Netflix" to "https://www.netflix.com/in/",
-                                "▶" to "Prime Video" to "https://www.primevideo.com/",
-                                "J" to "JioHotstar" to "https://www.jiohotstar.com/").forEach { entry ->
-                                val service = entry.first.second
-                                val symbol = entry.first.first
-                                Surface(Modifier.weight(1f).height(72.dp).clickable {
-                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.second))) }
+                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            items(ottApps.take(12)) { app ->
+                                Surface(Modifier.width(112.dp).height(72.dp).clickable {
+                                    try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(app.url))) }
                                     catch (_: Exception) { Toast.makeText(context, "Link open nahi ho saka.", Toast.LENGTH_SHORT).show() }
                                 }, color = tile, shape = RoundedCornerShape(12.dp)) {
                                     Column(Modifier.fillMaxSize().padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center) {
-                                        Text(symbol, color = accent, fontSize = 19.sp, fontWeight = FontWeight.Black)
-                                        Text(service, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        Text(when (app.group) { "Anime" -> "✦"; else -> app.name.take(1) },
+                                            color = accent, fontSize = 19.sp, fontWeight = FontWeight.Black)
+                                        Text(app.name, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                                     }
                                 }
                             }
@@ -414,10 +411,19 @@ private fun OttHome() {
                                 Text("TD X OTT  •  HD CATALOGUE", color = Color.Gray, fontSize = 10.sp,
                                     modifier = Modifier.padding(top = 8.dp))
                                 Row(Modifier.fillMaxWidth().padding(top = 15.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                    Button(onClick = { if (item.streamUrl.isNotBlank()) playerRequested = true },
+                                    Button(onClick = {
+                                        if (item.category == "Anime") {
+                                            val query = URLEncoder.encode(item.name, "UTF-8")
+                                            val watchUrl = "https://www.justwatch.com/in/search?q=$query"
+                                            try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(watchUrl))) }
+                                            catch (_: Exception) { Toast.makeText(context, "Anime source open nahi ho saka.", Toast.LENGTH_SHORT).show() }
+                                        } else if (item.streamUrl.isNotBlank()) {
+                                            playerRequested = true
+                                        }
+                                    },
                                         modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = accent),
-                                        enabled = item.streamUrl.isNotBlank()) {
-                                        Text(if (playerRequested) "▶ PLAYING" else "▶ PLAY")
+                                        enabled = item.category == "Anime" || item.streamUrl.isNotBlank()) {
+                                        Text(if (item.category == "Anime") "▶ WATCH" else if (playerRequested) "▶ PLAYING" else "▶ PLAY")
                                     }
                                     OutlinedButton(onClick = {
                                         val ok = enqueueLegalDownload(context = context, title = item.name, url = item.streamUrl)
