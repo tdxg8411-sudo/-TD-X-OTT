@@ -322,7 +322,10 @@ private fun OttHome() {
     val ml = movies.filter { it.name.contains(q, true) }
     val sl = series.filter { it.name.contains(q, true) }
     val al = anime.filter { it.name.contains(q, true) }
-    val hero = when (tab) { "Anime" -> al.firstOrNull(); "TV" -> sl.firstOrNull(); else -> ml.firstOrNull() ?: al.firstOrNull() ?: sl.firstOrNull() }
+    val playableMovies = (ml + legalClassics).filter { it.streamUrl.isNotBlank() }
+    val playableSeries = sl.filter { it.streamUrl.isNotBlank() }
+    val playableAnime = al.filter { it.streamUrl.isNotBlank() }
+    val hero = when (tab) { "Anime" -> playableAnime.firstOrNull(); "TV" -> playableSeries.firstOrNull(); else -> playableMovies.firstOrNull() }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = accent, background = page, surface = tile)) {
         Surface(Modifier.fillMaxSize(), color = page) {
@@ -534,17 +537,17 @@ private fun OttHome() {
                             }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Movie") {
-                            MediaSection("TOP 10 Today", (ml + sl + al).take(10)) { selected = it }
-                            MediaSection("Movies", ml) { selected = it }
+                            MediaSection("TOP 10 Today", (playableMovies + playableSeries + playableAnime).distinctBy { it.name }.take(10)) { selected = it }
+                            MediaSection("Movies • PLAYABLE", playableMovies) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Movie") {
                             MediaSection("Free Legal Classics • Play", legalClassics) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "Anime") {
-                            MediaSection("Popular Anime", al) { selected = it }
+                            MediaSection("Anime • PLAYABLE", playableAnime) { selected = it }
                         }
                         if (tab == "Home" || tab == "Trending" || tab == "TV") {
-                            MediaSection("Trending TV Series", sl) { selected = it }
+                            MediaSection("Web Series • PLAYABLE", playableSeries) { selected = it }
                         }
                         Text("Catalogue: TMDB • TVmaze • AniList • Internet Archive", color = Color.Gray, fontSize = 10.sp, modifier = Modifier.padding(18.dp))
                     }
